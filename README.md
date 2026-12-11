@@ -46,7 +46,7 @@ cd backend
 pytest
 ```
 
-Tests use an in-memory SQLite database with the same sample data as `app/seed.py`.
+By default, tests use an in-memory SQLite database with the same sample data as `app/seed.py`.
 
 ## Frontend
 
@@ -86,7 +86,8 @@ Open http://localhost:5173. The dev server proxies `/api/*` to the backend on po
 | POST | `/rooms` | `{name, capacity}` |
 | GET | `/users` | |
 | GET | `/bookings?date=YYYY-MM-DD&room_id=` | Both filters optional |
-| POST | `/bookings` | `{room_id, creator_id, title, attendee_ids, start, end}`; returns `409` if the room is taken |
+| POST | `/bookings` | `{room_id, creator_id, title, attendee_ids, start, end}`; validates scheduling rules; returns `409` for room/cleaning or attendee conflicts |
+| POST | `/rooms/{id}/suggest` | `{requester_id, attendee_ids, duration_minutes, date}`; returns the earliest three valid alternatives, or fewer |
 
 ### Examples
 
@@ -99,4 +100,12 @@ curl -s -X POST localhost:8000/bookings \
   -H 'Content-Type: application/json' \
   -d '{"room_id": 3, "creator_id": 2, "title": "Pairing", "attendee_ids": [2],
        "start": "2026-12-07T12:15:00+05:30", "end": "2026-12-07T12:45:00+05:30"}'
+```
+
+### Find a slot
+
+```bash
+curl -s -X POST localhost:8000/rooms/3/suggest \
+  -H 'Content-Type: application/json' \
+  -d '{"requester_id": 3, "attendee_ids": [1, 2], "duration_minutes": 45, "date": "2026-12-07"}'
 ```

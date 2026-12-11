@@ -1,7 +1,9 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from .scheduling import office_datetime
 
 Role = Literal["employee", "manager", "intern"]
 
@@ -36,7 +38,7 @@ class BookingIn(BaseModel):
     @field_validator("start", "end")
     @classmethod
     def normalise_datetime(cls, value: datetime) -> datetime:
-        return value.replace(tzinfo=None, second=0, microsecond=0)
+        return office_datetime(value)
 
     @model_validator(mode="after")
     def check_order(self) -> "BookingIn":
@@ -55,3 +57,19 @@ class BookingOut(BaseModel):
     attendees: list[UserOut]
     start: datetime
     end: datetime
+
+
+class SuggestIn(BaseModel):
+    requester_id: int
+    attendee_ids: list[int] = Field(default_factory=list)
+    duration_minutes: int = Field(strict=True, ge=15, le=240, multiple_of=15)
+    date: date
+
+
+class SlotOut(BaseModel):
+    start: datetime
+    end: datetime
+
+
+class SuggestOut(BaseModel):
+    slots: list[SlotOut]

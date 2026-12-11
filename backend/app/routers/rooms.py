@@ -5,7 +5,8 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import Room
-from ..schemas import RoomIn, RoomOut
+from ..schemas import RoomIn, RoomOut, SuggestIn, SuggestOut
+from ..scheduling import load_bookings, load_participants, suggest_slots, working_hours
 
 router = APIRouter(prefix="/rooms", tags=["rooms"])
 
@@ -33,3 +34,14 @@ def create_room(payload: RoomIn, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=409, detail="A room with that name already exists")
     return room
+
+
+@router.post("/{room_id}/suggest", response_model=SuggestOut)
+def suggest_room_slots(room_id: int, payload: SuggestIn, db: Session = Depends(get_db)):
+    room, attendees = load_participants(db, room_id, payload.requester_id, payload.attendee_ids)
+    if payload.date.weekday() >= 5:
+        return {"slots": []}
+    attendee_ids = {user.id for user in attendees}
+    opening, closing = working_hours(payload.date)
+    bookings = load_bookings(db, room.id, attendee_ids, opening, closing)
+    return {"slots": suggest_slots(payload.date, payload.duration_minutes, room.id, attendee_ids, bookings)}
