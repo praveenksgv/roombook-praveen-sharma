@@ -30,6 +30,21 @@ def test_create_booking(client):
     assert {a["name"] for a in body["attendees"]} == {"Ben", "Farah"}
 
 
+def test_back_to_back_booking_is_allowed(client):
+    # The Focus Room has a seeded booking from 10:00 to 11:00 that day.
+    res = client.post(
+        "/bookings",
+        json={
+            "room_id": 1,
+            "creator_id": 1,
+            "attendee_ids": [1],
+            "start": "2026-12-08T11:00:00",
+            "end": "2026-12-08T12:00:00",
+        },
+    )
+    assert res.status_code == 201, res.text
+
+
 def test_overlapping_booking_is_rejected(client):
     res = client.post(
         "/bookings",
