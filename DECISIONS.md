@@ -67,4 +67,12 @@ I used AI assistance to trace the booking request, add the regression test, expl
 - A room row exists even when there are no bookings. Locking it lets us reuse the shared half-open interval and cleaning checks without a schema migration. A PostgreSQL exclusion constraint would also cover direct writes, but would require encoding the cleaning rule in the schema.
 - Booking requests for the same room wait even for disjoint times. Future booking writers must follow the same locking protocol. Attendee checks still use meeting time only, and simultaneous bookings in different rooms can still race for the same attendee. Suggestions remain advisory, and SQLite has no room lock.
 - On PostgreSQL before the fix, the regression reproduced two `201` responses and two saved bookings. After the fix, all 85 tests passed on PostgreSQL, including the regression, back-to-back bookings, and cleaning buffer checks.
-- Used Codex to compare locking options, write the regression and fix, document test setup, and run the final suite. The PostgreSQL reproduction was run from the developer's terminal.
+- Used Claude to compare locking options, write the regression and fix, document test setup, and run the final suite. The PostgreSQL reproduction was run from the developer's terminal.
+
+## Task 4 — Find a slot UI
+
+- Reused the page's date picker and the existing APIs. The app has no signed-in user, so the **Book as** selection supplies the requester and creator. Attendees are selected separately. Claude initially proposed an optional title field. I dropped it to keep the form within Task 4 and used the title `Meeting`.
+- Suggestions show office time in IST. Booking sends the original start and end timestamps. The form disables submissions during requests, clears stale suggestions on a 409, and lets the user run the same search again. A successful booking refreshes the selected day's booking list.
+- Verified in Chrome against the running app with seeded SQLite data. Confirmed ordered suggestions, successful booking and list refresh, a weekend with no availability, and the Board Room error for an intern. Booked a suggested time in a second tab, then clicked the original suggestion and confirmed the conflict message and updated availability on retry.
+- `npm run build` passed. The SQLite backend suite passed 84 tests and skipped the PostgreSQL concurrency test. The frontend has no test or lint script.
+- Used Claude to inspect the API and UI, implement the form and booking flow, verify the browser scenarios, and document the changes.

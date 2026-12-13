@@ -5,7 +5,9 @@ async function request(path, options) {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     const detail = typeof body.detail === "string" ? body.detail : null;
-    throw new Error(detail || `Request failed (${res.status})`);
+    const error = new Error(detail || `Request failed (${res.status})`);
+    error.status = res.status;
+    throw error;
   }
   return res.json();
 }
@@ -16,9 +18,13 @@ export const getUsers = () => request("/users");
 
 export const getBookings = (date) => request(`/bookings?date=${date}`);
 
-export const createBooking = (booking) =>
-  request("/bookings", {
+const post = (path, payload) =>
+  request(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(booking),
+    body: JSON.stringify(payload),
   });
+
+export const createBooking = (booking) => post("/bookings", booking);
+
+export const suggestSlots = (roomId, search) => post(`/rooms/${roomId}/suggest`, search);
