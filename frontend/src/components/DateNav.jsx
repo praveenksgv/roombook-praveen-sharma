@@ -6,7 +6,7 @@ export default function DateNav({ date, onChange }) {
       <button onClick={() => onChange(shiftDate(date, -1))} aria-label="Previous day">
         ←
       </button>
-      <input type="date" value={date} onChange={(e) => onChange(e.target.value)} />
+      <input type="date" aria-label="Booking date" value={date} onChange={(e) => onChange(e.target.value)} />
       <button onClick={() => onChange(shiftDate(date, 1))} aria-label="Next day">
         →
       </button>

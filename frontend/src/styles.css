@@ -82,3 +82,25 @@ td {
 .error {
   color: #cf222e;
 }
+
+.find-slot {
+  margin-top: 16px;
+}
+
+.slot-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.slot-attendees {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+}
