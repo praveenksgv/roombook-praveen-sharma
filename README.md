@@ -48,6 +48,54 @@ pytest
 
 By default, tests use an in-memory SQLite database with the same sample data as `app/seed.py`.
 
+#### PostgreSQL tests (required for concurrency)
+
+The concurrency test uses separate PostgreSQL connections and row locks. It is
+skipped on SQLite; a passing SQLite suite does not verify double-booking protection.
+
+From the repository root, start PostgreSQL and create a dedicated test database
+once (skip `createdb` if `roombook_test` already exists):
+
+```bash
+docker compose up -d db
+docker compose exec db pg_isready -U roombook -d roombook
+docker compose exec db createdb -U roombook roombook_test
+```
+
+Wait until `pg_isready` reports `accepting connections` before creating the database.
+Then run the full backend suite against PostgreSQL:
+
+```bash
+cd backend
+source .venv/bin/activate
+export TEST_DATABASE_URL='postgresql+psycopg://roombook:roombook@localhost:5432/roombook_test'
+python -m pytest -q
+```
+
+To run only the concurrency regression test, in the same shell:
+
+```bash
+python -m pytest tests/test_booking_concurrency.py -v
+```
+
+`TEST_DATABASE_URL` must use `postgresql+psycopg` and a database name ending in
+`_test`. The fixtures create, seed, and remove a unique schema for each test;
+the test database user needs permission to create schemas. Development data in
+`roombook` is not reset. Do not run `python -m app.seed` for test setup. Setting
+`DATABASE_URL` alone does not select the test database. No running backend or
+frontend server is needed.
+
+The concurrency regression checks that simultaneous overlapping bookings return
+one `201` and one `409`, with exactly one booking stored.
+
+If your Docker host port differs from `5432`, adjust the URL accordingly. To
+return to the default SQLite tests:
+
+```bash
+unset TEST_DATABASE_URL
+python -m pytest -q
+```
+
 ## Frontend
 
 ```bash
