@@ -60,3 +60,11 @@ I used AI assistance to trace the booking request, add the regression test, expl
 - Used Claude to inspect the existing code, discuss approaches, implement shared rules and the endpoint, write tests and documentation, and run the SQLite backend suite. No commits or PR were made during this implementation, as requested.
 - Rejected the AI-discussed PostgreSQL SQL-generation alternative in favor of the simple 15-minute Python scan: this bounded search does not justify database-specific business logic, and the scan is easier to explain in the follow-up interview.
 - With more time: run the same suite against PostgreSQL in an unrestricted environment, then implement atomic booking protection in Task 3. A future UTC-aware storage migration would need a separate compatibility plan for existing timestamps.
+
+## Task 3 — Prevent concurrent double-booking
+
+- On PostgreSQL, booking creation locks the room row with `SELECT FOR UPDATE` before querying availability. With the default `READ COMMITTED` isolation, the next request waits, then reads the committed booking and returns `409` if it conflicts. Commit or session rollback releases the lock.
+- A room row exists even when there are no bookings. Locking it lets us reuse the shared half-open interval and cleaning checks without a schema migration. A PostgreSQL exclusion constraint would also cover direct writes, but would require encoding the cleaning rule in the schema.
+- Booking requests for the same room wait even for disjoint times. Future booking writers must follow the same locking protocol. Attendee checks still use meeting time only, and simultaneous bookings in different rooms can still race for the same attendee. Suggestions remain advisory, and SQLite has no room lock.
+- On PostgreSQL before the fix, the regression reproduced two `201` responses and two saved bookings. After the fix, all 85 tests passed on PostgreSQL, including the regression, back-to-back bookings, and cleaning buffer checks.
+- Used Codex to compare locking options, write the regression and fix, document test setup, and run the final suite. The PostgreSQL reproduction was run from the developer's terminal.
